@@ -1,0 +1,13 @@
+Custodial SSI on Kubernetes: Scaling Experiments
+Copyright 2026 Hitachi, Ltd.
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This repository accompanies a research paper on the same topic, currently under
+review. Citation details will be added once it is published.
+
+This software builds on the following open-source projects, which remain under
+their respective licenses:
+  - ACA-Py (OpenWallet Foundation / Hyperledger Aries Cloud Agent - Python)
+  - Hyperledger Indy von-network
+  - Kubernetes

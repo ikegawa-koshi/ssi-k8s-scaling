@@ -1,0 +1,159 @@
+# von-network (Indy Ledger) on K8s
+# 4 Indy nodes + 1 webserver in a single Pod (nodes communicate via localhost)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: von-network
+  namespace: von-network
+  labels:
+    app: von-network
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: von-network
+  template:
+    metadata:
+      labels:
+        app: von-network
+    spec:
+      nodeSelector:
+        node-role: storage
+      tolerations:
+        - key: node-role
+          value: storage
+          effect: NoSchedule
+      containers:
+        - name: von-node1
+          image: ghcr.io/bcgov/von-network-base:latest
+          command: ["./scripts/start_node.sh", "1"]
+          env:
+            - name: DOCKERHOST
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: LOG_LEVEL
+              value: info
+            - name: RUST_LOG
+              value: warning
+          ports:
+            - containerPort: 9701
+            - containerPort: 9702
+          resources:
+            requests: { cpu: "100m", memory: "128Mi" }
+            limits:   { cpu: "500m", memory: "512Mi" }
+        - name: von-node2
+          image: ghcr.io/bcgov/von-network-base:latest
+          command: ["./scripts/start_node.sh", "2"]
+          env:
+            - name: DOCKERHOST
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: LOG_LEVEL
+              value: info
+            - name: RUST_LOG
+              value: warning
+          ports:
+            - containerPort: 9703
+            - containerPort: 9704
+          resources:
+            requests: { cpu: "100m", memory: "128Mi" }
+            limits:   { cpu: "500m", memory: "512Mi" }
+        - name: von-node3
+          image: ghcr.io/bcgov/von-network-base:latest
+          command: ["./scripts/start_node.sh", "3"]
+          env:
+            - name: DOCKERHOST
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: LOG_LEVEL
+              value: info
+            - name: RUST_LOG
+              value: warning
+          ports:
+            - containerPort: 9705
+            - containerPort: 9706
+          resources:
+            requests: { cpu: "100m", memory: "128Mi" }
+            limits:   { cpu: "500m", memory: "512Mi" }
+        - name: von-node4
+          image: ghcr.io/bcgov/von-network-base:latest
+          command: ["./scripts/start_node.sh", "4"]
+          env:
+            - name: DOCKERHOST
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: LOG_LEVEL
+              value: info
+            - name: RUST_LOG
+              value: warning
+          ports:
+            - containerPort: 9707
+            - containerPort: 9708
+          resources:
+            requests: { cpu: "100m", memory: "128Mi" }
+            limits:   { cpu: "500m", memory: "512Mi" }
+        - name: von-webserver
+          image: ghcr.io/bcgov/von-network-base:latest
+          command: ["bash", "-c", "sleep 10 && ./scripts/start_webserver.sh"]
+          env:
+            - name: DOCKERHOST
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: LOG_LEVEL
+              value: info
+            - name: RUST_LOG
+              value: warning
+            - name: LEDGER_SEED
+              value: "000000000000000000000000Trustee1"
+            - name: REGISTER_NEW_DIDS
+              value: "True"
+            - name: MAX_FETCH
+              value: "50000"
+            - name: RESYNC_TIME
+              value: "120"
+            - name: LEDGER_INSTANCE_NAME
+              value: "von-network"
+          ports:
+            - containerPort: 8000
+              name: web
+          resources:
+            requests: { cpu: "100m", memory: "256Mi" }
+            limits:   { cpu: "1", memory: "1Gi" }
+          readinessProbe:
+            httpGet:
+              path: /genesis
+              port: 8000
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: von-network
+  namespace: von-network
+spec:
+  selector:
+    app: von-network
+  ports:
+    - name: web
+      port: 9000
+      targetPort: 8000
+    - name: node1-client
+      port: 9702
+      targetPort: 9702
+    - name: node2-client
+      port: 9704
+      targetPort: 9704
+    - name: node3-client
+      port: 9706
+      targetPort: 9706
+    - name: node4-client
+      port: 9708
+      targetPort: 9708
+  type: NodePort
